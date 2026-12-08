@@ -1,0 +1,22 @@
+# Build configuration for fylr-build-plugin — the explicit build description.
+# Delivered files are listed here; "check" (runs with every build) warns when
+# a manifest reference is missing from the build folder.
+# All features: https://github.com/programmfabrik/fylr-build-plugin
+
+server:
+  install:
+  - l10n/find-duplicate-field-values.csv
+webfrontend:
+  # assembled into plugin.webfrontend.url, in this order:
+  # .coffee is compiled (CoffeeScript 1.x), .scss compiled,
+  # anything else taken verbatim
+  bundles:
+    - sources:
+        - src/webfrontend/find-duplicate-field-values.coffee
+        - src/webfrontend/find-duplicate-field-values-poolmanager.coffee
+  install:
+  - webfrontend/find-duplicate-field-values.css
+
+zip_aliases:
+- FindDuplicateFieldValues.zip
+
