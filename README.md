@@ -29,6 +29,19 @@ This masksplitter can be configured:
 
 * Name of the tested field. Must be text_online.
 
+### Pool configuration (optional)
+
+The plugin supports optional pool-level configuration to restrict the search scope:
+
+**Pool Manager Tab**: "Find Duplicate Field Values"
+* A data table where you can select additional pools to search in
+* When pools are configured: Search is restricted to the current pool + configured pools only
+* When no pools are configured or the data table is empty: Search includes **all pools** (no restriction)
+
+This allows you to:
+- Keep the search within certain pool hierarchies
+- Or search across the entire system if no configuration is provided
+
 ## sources
 
 The source code of this plugin is managed in a git repository at <https://github.com/programmfabrik/fylr-plugin-find-duplicate-field-values>.

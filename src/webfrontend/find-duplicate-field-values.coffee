@@ -67,29 +67,41 @@ class FindDublicateFieldValues extends CustomMaskSplitter
 
      modal.autoSize()
 
-  _performSearchAndAdjustButton: (value, objecttype, full_name, infoButton) ->
+  _performSearchAndAdjustButton: (value, objecttype, allSearchPoolsIDs, full_name, infoButton) ->
     url = window.easydb_server_url + '/api/v1/search'
+
+    json_data = {}
+    json_data.limit = 1000
+    json_data.format = 'full'
+    json_data.generate_rights = false
+    json_data.objecttypes = [objecttype]
+    json_data.search = [
+        type: 'match',
+        mode: 'fulltext',
+        fields: [
+            full_name
+        ],
+        string: value,
+        phrase: false,
+        bool: 'must'
+    ]
+    json_data.sort = [
+      field: '_system_object_id'
+      order: 'DESC'
+    ]
+
+    if allSearchPoolsIDs?.length > 0
+      json_data.search.push
+        type: 'in'
+        fields: [
+            objecttype + '._pool.pool._id'
+        ]
+        in: allSearchPoolsIDs
+        bool: 'must'
+
     ez5.api.search
       type: "POST"
-      json_data:
-        limit: 100
-        format: 'full'
-        generate_rights: false
-        objecttypes: [objecttype]
-        search: [
-           type: 'match',
-           mode: 'fulltext',
-           fields: [
-              full_name
-           ],
-           string: value,
-           phrase: false,
-           bool: 'must'
-        ]
-        sort: [
-          field: '_system_object_id'
-          order: 'DESC'
-        ]
+      json_data: json_data
     .done (data) =>
       # show button if more than 0 hit(s)
       if data.objects.length > 1
@@ -106,7 +118,6 @@ class FindDublicateFieldValues extends CustomMaskSplitter
       if infoButton.opts.onClick
         infoButton._onClick = newOnClick.bind(infoButton)
     return
-
 
 
   renderField: (opts) ->
@@ -193,26 +204,70 @@ class FindDublicateFieldValues extends CustomMaskSplitter
         # infoButton is hidden by default
         infoButton.hide()
 
-        # if field has a value, search for dublicate values
-        if opts.data[field.ColumnSchema.name]
-          # do search
-          fieldValue = opts.data[field.ColumnSchema.name]
-          @._performSearchAndAdjustButton(fieldValue, objecttype, field.__dbg_full_name, infoButton)
+        # Shared variable to store loaded pool IDs (mutated by both initial load and API calls)
+        allSearchPoolsIDs = []
+
+        # Function to perform the search after pool data is loaded
+        performSearchWithPools = (poolsIDs) =>
+          if opts.data[field.ColumnSchema.name]
+            fieldValue = opts.data[field.ColumnSchema.name]
+            @._performSearchAndAdjustButton(fieldValue, objecttype, poolsIDs, field.__dbg_full_name, infoButton)
+
+        # Function to load pools from API and perform search
+        loadPoolsAndSearch = =>
+          if opts.top_level_data[objecttype]?._pool
+            thisPoolID = opts.top_level_data[objecttype]._pool?.pool?._id
+
+            # Always include the current pool if available
+            if thisPoolID
+              allSearchPoolsIDs = [thisPoolID]
+
+              # Fetch additional pools from PoolManager configuration via API
+              ez5.api.pool
+                type: "GET"
+                api: '/' + thisPoolID
+              .done (data) =>
+                # Extract pool configuration from response (data is an array, get first element)
+                allSearchPools = data?[0]?.pool?.custom_data?.duplicate_field_pool_selector?.duplicate_field_data_table
+
+                if allSearchPools? and allSearchPools.length > 0
+                  # Pool configuration exists and has pools: restrict search to these pools
+                  allSearchPoolsIDs = [thisPoolID]
+                  for item in allSearchPools when item?.pool?.pool?._id
+                    poolId = item.pool.pool._id
+                    # Prevent duplicates
+                    if poolId not in allSearchPoolsIDs
+                      allSearchPoolsIDs.push poolId
+                else
+                  # No pool configuration or empty: search in ALL pools
+                  allSearchPoolsIDs = []
+
+                # Perform search after pools are loaded
+                performSearchWithPools(allSearchPoolsIDs)
+              .fail (error) =>
+                # On API error, still perform search with current pool only
+                performSearchWithPools(allSearchPoolsIDs)
+            else
+              # No pool ID, perform search without pool filter
+              performSearchWithPools(allSearchPoolsIDs)
+          else
+            # No pool data available, perform search without pool filter
+            performSearchWithPools(allSearchPoolsIDs)
+
+        # Initial load of pools and search
+        loadPoolsAndSearch()
 
         # listen for changes in field
         CUI.Events.listen
           type: ["data-changed"]
           node: selectedElement
           call: (ev, info) =>
-            # if value is not empty
-            hasValue = false
             if opts.data[field.ColumnSchema.name]
-              fieldValue = opts.data[field.ColumnSchema.name]
-              @._performSearchAndAdjustButton(fieldValue, objecttype, field.__dbg_full_name, infoButton)
+              # Reload pools and search when field value changes
+              loadPoolsAndSearch()
 
         div = CUI.dom.element("div", class: "fylr-plugin-find-duplicate-field-values" )
         return CUI.dom.append(div, verticalLayout)
-    return
 
 
   # get groups, of which users are allowed to use this plugin

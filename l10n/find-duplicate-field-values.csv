@@ -13,3 +13,6 @@ fylr-plugin-find-duplicate-field-values.options.empty_save,Die Optionen werden e
 fylr-plugin-find-duplicate-field-values.modal.open.shortinfo_standard,Kurzinfo,Shortinfo
 fylr-plugin-find-duplicate-field-values.modal.open.pool,Pool,Pool
 fylr-plugin-find-duplicate-field-values.modal.open.objecttype,Objekttyp,Objecttype
+duplicate_field_poolmanager_description,\nDie Prüfung nach doppelten Feldern erfolgt per default über alle Pools. Werden hier aber Pools festgelegt dann erfolgt die Prüfung nur über die ausgewählten Pools.\n\n\n,\nThe check for duplicate fields is performed by default across all pools. However if pools are specified here the check is only performed on the selected pools.\n\n\n
+baseconfig.duplicatefieldvalues.pool.label,Poolauswahl für den Doppelte-Felder-Kontext,Poolselection for the duplicate fields context
+duplicatefieldvalues.pool.manager.tab.headline,Finde doppelte Feldwerte,Find duplicate field values
