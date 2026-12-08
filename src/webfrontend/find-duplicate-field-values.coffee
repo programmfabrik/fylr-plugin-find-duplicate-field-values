@@ -232,12 +232,15 @@ class FindDublicateFieldValues extends CustomMaskSplitter
 
                 if allSearchPools? and allSearchPools.length > 0
                   # Pool configuration exists and has pools: restrict search to these pools
-                  allSearchPoolsIDs = [thisPoolID]
+                  # Use Set to ensure unique pool IDs (someone might have accidentally added current pool to config)
+                  uniquePoolIds = new Set()
+                  uniquePoolIds.add(thisPoolID)
+                  
                   for item in allSearchPools when item?.pool?.pool?._id
                     poolId = item.pool.pool._id
-                    # Prevent duplicates
-                    if poolId not in allSearchPoolsIDs
-                      allSearchPoolsIDs.push poolId
+                    uniquePoolIds.add(poolId)
+                  
+                  allSearchPoolsIDs = Array.from(uniquePoolIds)
                 else
                   # No pool configuration or empty: search in ALL pools
                   allSearchPoolsIDs = []
